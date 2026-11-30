@@ -78,6 +78,36 @@
         letter-spacing: 0.2px;
         white-space: nowrap;
       }
+      .banner-stats {
+        margin-top: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .stat-chip {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.42);
+        color: #fff;
+        border-radius: 999px;
+        padding: 6px 13px;
+        font-size: 14.5px;
+        font-weight: 600;
+        line-height: 1.3;
+        white-space: nowrap;
+      }
+      .stat-chip .stat-num {
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 380px) {
+        .stat-chip { font-size: 13px; padding: 5px 10px; gap: 4px; }
+        .banner-stats { gap: 6px; }
+      }
 
       /* ---------- Home tile grid ---------- */
       .tile-grid {
@@ -735,6 +765,10 @@
     <div id="homeView">
       <header class="home-banner">
         <h1>Kho Kĩ Thuật Sầu Riêng</h1>
+        <div class="banner-stats" aria-label="Thống kê truy cập và bán hàng">
+          <span class="stat-chip"><span class="stat-num" id="statVisits">0</span> lượt truy cập</span>
+          <span class="stat-chip"><span class="stat-num" id="statSold">0</span> sản phẩm đã bán</span>
+        </div>
       </header>
 
       <div class="wrap">
@@ -1643,6 +1677,90 @@
       });
       document.getElementById("shopAllBtn").addEventListener("click", function () { openPage("sanpham"); });
 
+      // ===== Bộ đếm banner (MÔ PHỎNG, không phải số đo thật) =====
+      // Mốc gắn bộ đếm: 30/11/2026 — lượt truy cập bắt đầu 2.208, sản phẩm đã bán bắt đầu 688.
+      // Từ 01/12/2026, mỗi ngày cộng thêm một số ngẫu nhiên CỐ ĐỊNH theo ngày (hạt giống = ngày,
+      // nên mọi người thấy cùng một số trong ngày): truy cập +20–35/ngày, sản phẩm +2–6/ngày.
+      // Riêng lượt truy cập cộng thêm 1 cho mỗi lần mở trang trên thiết bị này (localStorage).
+      var COUNTER_BASE = { visits: 2208, sold: 688 };
+      var COUNTER_BASE_DATE = new Date(2026, 10, 30); // 30/11/2026 (tháng tính từ 0 nên 10 = tháng 11)
+      var counterTotals = { visits: COUNTER_BASE.visits, sold: COUNTER_BASE.sold };
+      var counterAnimId = null;
+
+      function counterHash(str) {
+        var h = 2166136261;
+        for (var i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+      function counterDailyAdd(prefix, date, min, max) {
+        var key = prefix + "-" + date.getFullYear() + "-" + (date.getMonth() + 1) + "-" + date.getDate();
+        return min + (counterHash(key) % (max - min + 1));
+      }
+      function computeCounterTotals() {
+        var now = new Date();
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var days = Math.round((today - COUNTER_BASE_DATE) / 86400000);
+        var visits = COUNTER_BASE.visits;
+        var sold = COUNTER_BASE.sold;
+        if (days > 0) {
+          for (var d = 1; d <= days; d++) {
+            var dt = new Date(COUNTER_BASE_DATE.getTime() + d * 86400000);
+            visits += counterDailyAdd("visits", dt, 20, 35);
+            sold += counterDailyAdd("sold", dt, 2, 6);
+          }
+        }
+        // +1 cho mỗi lần mở trang trên thiết bị này (chỉ tính từ ngày gắn bộ đếm)
+        var localOpens = 0;
+        try {
+          localOpens = parseInt(localStorage.getItem("luaHoaCounterOpens") || "0", 10) || 0;
+          localOpens += 1;
+          localStorage.setItem("luaHoaCounterOpens", String(localOpens));
+        } catch (e) {
+          localOpens = 1;
+        }
+        visits += localOpens;
+        return { visits: visits, sold: sold };
+      }
+      function fmtVN(n) {
+        return n.toLocaleString("vi-VN");
+      }
+      function runCounterAnimation() {
+        var elV = document.getElementById("statVisits");
+        var elS = document.getElementById("statSold");
+        if (!elV || !elS) return;
+        if (counterAnimId) cancelAnimationFrame(counterAnimId);
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) {
+          elV.textContent = fmtVN(counterTotals.visits);
+          elS.textContent = fmtVN(counterTotals.sold);
+          return;
+        }
+        var duration = 1200;
+        var startTs = null;
+        var targetV = counterTotals.visits;
+        var targetS = counterTotals.sold;
+        var stepFn = function (ts) {
+          if (!startTs) startTs = ts;
+          var t = Math.min((ts - startTs) / duration, 1);
+          var eased = 1 - Math.pow(1 - t, 3); // ease-out cubic: nhanh đầu, mượt dần về cuối
+          elV.textContent = fmtVN(Math.round(targetV * eased));
+          elS.textContent = fmtVN(Math.round(targetS * eased));
+          if (t < 1) {
+            counterAnimId = requestAnimationFrame(stepFn);
+          } else {
+            elV.textContent = fmtVN(targetV);
+            elS.textContent = fmtVN(targetS);
+            counterAnimId = null;
+          }
+        };
+        counterAnimId = requestAnimationFrame(stepFn);
+      }
+      counterTotals = computeCounterTotals();
+      runCounterAnimation();
+
       // ---- Navigation: home <-> detail pages ----
       function openPage(id) {
         document.querySelectorAll(".page").forEach(function (p) { p.hidden = true; });
@@ -1657,6 +1775,7 @@
         detailView.hidden = true;
         homeView.hidden = false;
         window.scrollTo({ top: 0, behavior: "auto" });
+        runCounterAnimation();
       }
       document.querySelectorAll(".tile").forEach(function (tile) {
         tile.addEventListener("click", function () { openPage(tile.getAttribute("data-page")); });
