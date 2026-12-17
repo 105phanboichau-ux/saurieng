@@ -151,37 +151,37 @@
       .tile-green-dark { background: linear-gradient(150deg, #34a853, #14532d); }
 
       /* ---------- Tile stage label & shop tile ---------- */
-      .tile-text {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 7px;
-        position: relative;
-        z-index: 1;
-      }
+      .tile-text { display: contents; }
+      .tile:has(.tile-num) { flex-wrap: wrap; align-content: center; column-gap: 10px; row-gap: 8px; }
+      .tile-text > span:last-child { flex-basis: 100%; }
       .tile-stage {
         font-size: 14.5px;
         font-weight: 700;
         letter-spacing: 0.6px;
         text-transform: uppercase;
         background: rgba(255, 255, 255, 0.28);
-        padding: 3px 13px;
+        padding: 5px 14px;
         border-radius: 999px;
         line-height: 1.35;
       }
       .tile-violet { background: linear-gradient(150deg, #8b5cf6, #6d28d9); }
       .tile-num {
-        position: absolute;
-        right: -6px;
-        bottom: -34px;
-        font-size: 150px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        flex: 0 0 46px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.95);
+        color: #14532d;
+        font-size: 27px;
         font-weight: 900;
         line-height: 1;
-        color: rgba(255, 255, 255, 0.22);
-        letter-spacing: -6px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        text-shadow: none;
         pointer-events: none;
         user-select: none;
-        z-index: 0;
       }
 
       /* ---------- Shop showcase (home) ---------- */
@@ -506,7 +506,7 @@
         color: #fff;
         font-weight: 800;
         font-size: 15.5px;
-        padding: 3px 13px;
+        padding: 5px 14px;
         border-radius: 999px;
       }
       .time-tag {
@@ -514,7 +514,7 @@
         color: var(--green-900);
         font-weight: 700;
         font-size: 15.5px;
-        padding: 3px 13px;
+        padding: 5px 14px;
         border-radius: 999px;
       }
       @media (prefers-color-scheme: dark) {
